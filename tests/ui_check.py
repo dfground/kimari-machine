@@ -55,13 +55,22 @@ with sync_playwright() as p:
             pg.click(f'[data-t="{t}"]')
             for k in pg.eval_on_selector_all("[data-k]", "a => a.map(e => e.dataset.k)"):
                 pg.click(f'[data-k="{k}"]'); pg.click('.key[data-x="4"]'); idle(4); look("make_" + k)
-        pg.click('[data-k="between"]'); pg.fill("#name", "<b>ねずみ&号"); pg.click("#save")
+        assert pg.locator('[data-k="between"]').count() == 0
+        pg.click('[data-k="skip"]'); pg.click("#mUp"); pg.click("#nUp"); pg.fill("#name", "<b>ねずみ&号"); pg.click("#save")
         pg.click("#goMake"); pg.click('[data-k="sub"]'); pg.click("#nUp"); pg.fill("#name", "ひくひくマシン"); pg.click("#save")
         look("home2")
         saved = json.loads(pg.evaluate(f"localStorage.getItem('{KEY}')"))["items"]
         assert [m["name"] for m in saved] == ["<b>ねずみ&号", "ひくひくマシン"], saved
         pg.reload(); assert pg.locator("[data-play]").count() == 2
         for i, m in enumerate(saved): pg.click(f'[data-play="{i}"]'); play_rule(m["rule"], True)
+        # 前の版で保存した範囲のきまりの機械も、消えずに遊べて直せる
+        old = saved + [{"id": "old1", "name": "前の機械", "rule": {"t": "pass", "k": "between", "n": 2, "m": 7}}]
+        pg.evaluate("([k,v]) => localStorage.setItem(k,v)", [KEY, json.dumps({"v": 1, "items": old})]); pg.reload()
+        pg.click('[data-play="2"]'); play_rule(old[2]["rule"], False)
+        pg.click('[data-edit="2"]'); pg.click("#mUp"); look("old_edit"); pg.click("#save")
+        now = json.loads(pg.evaluate(f"localStorage.getItem('{KEY}')"))["items"]
+        assert now[:2] == saved and now[2]["rule"]["m"] == 8, now
+        pg.click('[data-edit="2"]'); pg.click("#kill")
         # すてる -> 元にもどす
         pg.click('[data-edit="0"]'); pg.click("#kill"); assert pg.locator("[data-play]").count() == 1
         pg.click("#toastBtn"); assert json.loads(pg.evaluate(f"localStorage.getItem('{KEY}')"))["items"] == saved

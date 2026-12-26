@@ -259,7 +259,7 @@ function play() {
   $("goGuess").onclick = () => { if (g.busy) return; g.mode = "guess"; g.qs = R.questions(g.rule, g.log); g.qi = 0; g.input = ""; play(); scrollTo(0, 0); };
   $("hint").onclick = () => {
     if (g.busy) return;
-    const x = R.hint(t, g.log);
+    const x = R.hint(t, g.log, R.KINDS[g.rule.k].old);
     g.msg = x === null ? "手がかりは もう足りているよ。出てきたものを、小さい数から じゅんに見くらべてみよう" : `${x}を 入れてみたら? 何が起きるか、先に予想してみてね`;
     play();
   };
@@ -311,7 +311,7 @@ function setRule(r) {
   const K = R.KINDS[r.k], fit = (v, [a, b]) => Math.min(b, Math.max(a, v));
   const o = { t: K.t, k: r.k };
   if (K.n) o.n = fit(r.n ?? 2, K.n);
-  if (K.m) o.m = fit(Math.max(r.m ?? o.n + 5, o.n + 1), K.m);
+  if (K.m) o.m = r.k === "skip" ? fit(r.m ?? 1, [1, o.n - 1]) : fit(r.m, [o.n + 1, K.m[1]]);
   M.rule = o; M.log = new Map(); M.last = null; M.msg = "数をおして、動かしてみよう";
   make();
 }
@@ -320,8 +320,10 @@ function make() {
   const stepper = (id, v, [a, b], label) => `<div class="step"><span>${label}</span><button class="btn" id="${id}Down" aria-label="1へらす"${v <= a ? " disabled" : ""}>-</button><b>${v}</b><button class="btn" id="${id}Up" aria-label="1ふやす"${v >= b ? " disabled" : ""}>+</button></div>`;
   app.innerHTML = `${bar(M.id ? "機械を なおす" : "機械を 作る")}<div class="play"><div class="side">
     <div class="card parts"><div class="row">${[["num", "数が変わる"], ["pass", "通る・通らない"]].map(([t, s]) => `<button class="btn small ${r.t === t ? "on" : ""}" style="border:2px solid var(--blue)" data-t="${t}">${s}</button>`).join("")}</div>
-      <div class="row">${Object.entries(R.KINDS).filter(([, k]) => k.t === r.t).map(([k, d]) => `<button class="btn small ${r.k === k ? "on" : ""}" style="border:2px solid #0003" data-k="${k}">${d.part}</button>`).join("")}</div>
-      <div class="row">${K.n ? stepper("n", r.n, K.m ? [K.n[0], r.m - 1] : K.n, K.m ? "から" : "数") : ""}${K.m ? stepper("m", r.m, [r.n + 1, K.m[1]], "まで") : ""}</div></div>
+      <div class="row">${Object.entries(R.KINDS).filter(([k, d]) => d.t === r.t && (!d.old || k === r.k)).map(([k, d]) => `<button class="btn small ${r.k === k ? "on" : ""}" style="border:2px solid #0003" data-k="${k}">${d.part}</button>`).join("")}</div>
+      <div class="row">${r.k === "skip" ? stepper("m", r.m, [1, r.n - 1], "はじまり") + stepper("n", r.n, [Math.max(K.n[0], r.m + 1), K.n[1]], "いくつとび")
+        : K.m ? stepper("n", r.n, [K.n[0], r.m - 1], "から") + stepper("m", r.m, [r.n + 1, K.m[1]], "まで")
+        : K.n ? stepper("n", r.n, K.n, "数") : ""}</div></div>
     <div class="say" style="margin:0"><div>きまり: ${esc(R.say(r))}</div></div>
     <div class="card"><label for="name">機械の名前</label><input type="text" id="name" maxlength="12" autocomplete="off" value="${esc(M.name)}">
       <div class="row" style="margin-top:12px"><button class="btn main" id="save"${loadFailed ? " disabled" : ""}>しまっておく</button>${M.id ? `<button class="btn" id="kill">すてる</button>` : ""}</div></div>
