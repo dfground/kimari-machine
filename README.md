@@ -16,11 +16,9 @@ https://github.com/dfground/kimari-machine/releases/latest/download/kimari-machi
 
 ## 署名鍵
 
-Settings > Secrets and variables > Actions に次の4つを登録します。登録するまで、mainの最新版APKは作られません。
+Settings > Secrets and variables > Actions に次の2つを登録します。登録するまで、mainの最新版APKは作られません。
 
 - `SIGNING_KEYSTORE_BASE64`: keystoreファイルをbase64にした文字列
 - `SIGNING_STORE_PASSWORD`
-- `SIGNING_KEY_ALIAS`
-- `SIGNING_KEY_PASSWORD`
 
 仕様は [CLAUDE.md](CLAUDE.md) にあります。
