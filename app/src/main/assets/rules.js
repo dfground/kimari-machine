@@ -8,14 +8,14 @@
   // 種類ごとの計算(f)、言い方(say)、部品で選べる範囲(n, m)、問題に出すきまり(quiz)、出る割合(w)
   // quiz のない種類は出題しない。old は作る部品にも出さず、前に保存した機械のためだけに残す
   const KINDS = {
-    add:     { t: "num",  part: "たす",       f: (x, r) => x + r.n,          say: r => `${r.n}を たす`,            n: [1, 20],  quiz: seq(8, 15).map(n => ({ n })), w: 2 },
-    sub:     { t: "num",  part: "ひく",       f: (x, r) => x < r.n ? null : x - r.n, say: r => `${r.n}を ひく`,    n: [1, 20],  quiz: seq(8, 12).map(n => ({ n })), w: 2 },
+    add:     { t: "num",  part: "たす",       f: (x, r) => x + r.n,          say: r => `${r.n}を たす`,            n: [1, 20],  quiz: [7, 8, 9, 11, 12, 13, 14, 15].map(n => ({ n })), w: 2 },
+    sub:     { t: "num",  part: "ひく",       f: (x, r) => x < r.n ? null : x - r.n, say: r => `${r.n}を ひく`,    n: [1, 20],  quiz: [7, 8, 9, 11, 12].map(n => ({ n })), w: 2 },
     mul:     { t: "num",  part: "ばいにする", f: (x, r) => x * r.n,          say: r => `${r.n}ばいに する`,        n: [2, 5],   quiz: seq(2, 3).map(n => ({ n })),  w: 1 },
     cycle:   { t: "num",  part: "くり返す",   f: (x, r) => x % r.n,          say: r => `${seq(0, r.n - 1).join("、")}を くり返す`, n: [2, 10], quiz: seq(3, 6).map(n => ({ n })), w: 3 },
     from:    { t: "num",  part: "その数からひく", f: (x, r) => x > r.n ? null : r.n - x, say: r => `${r.n}から 入れた数を ひく`, n: [10, 30] },
     same:    { t: "num",  part: "いつも同じ", f: (x, r) => r.n,              say: r => `何を入れても ${r.n}`,      n: [0, 20] },
-    even:    { t: "pass", part: "ぐう数",     f: x => x % 2 === 0,           say: () => "ぐう数だけ 通す (0、2、4、6...)" },
-    odd:     { t: "pass", part: "き数",       f: x => x % 2 === 1,           say: () => "き数だけ 通す (1、3、5、7...)" },
+    even:    { t: "pass", part: "ぐう数",     f: x => x % 2 === 0,           say: () => "ぐう数だけ 通す (0、2、4、6...)", quiz: [{}], w: 1 },
+    odd:     { t: "pass", part: "き数",       f: x => x % 2 === 1,           say: () => "き数だけ 通す (1、3、5、7...)", quiz: [{}], w: 1 },
     step:    { t: "pass", part: "とびの数",   f: (x, r) => x % r.n === 0,    say: r => `0から ${r.n}とびの数だけ 通す (0、${r.n}、${r.n * 2}...)`, n: [3, 10], quiz: seq(3, 6).map(n => ({ n })), w: 1 },
     skip:    { t: "pass", part: "ずれた とびの数", f: (x, r) => x % r.n === r.m, say: r => `${r.m}から ${r.n}とびの数だけ 通す (${r.m}、${r.m + r.n}、${r.m + r.n * 2}...)`, n: [3, 10], m: [1, 9], ok: r => r.m < r.n, quiz: seq(3, 6).flatMap(n => seq(1, n - 1).map(m => ({ n, m }))), w: 4 },
     digit:   { t: "pass", part: "がつく数",   f: (x, r) => String(x).includes(String(r.n)), say: r => `${r.n}が つく数だけ 通す`, n: [0, 9] },
@@ -53,7 +53,12 @@
     };
     const pool = [...free(MIN, MAX), ...free(MAX + 1, EXTRA_MAX)];
     if (pool.length < 3) pool.push(...free(MIN, MAX, true));
-    if (r.t === "num") return pool.slice(0, 3);
+    if (r.t === "num") {
+      // たす・ひくは、くり上がり・くり下がりのある数を優先する
+      const carry = x => (r.k === "add" && x % 10 + r.n % 10 > 9) || (r.k === "sub" && x % 10 < r.n % 10);
+      const top = pool.filter(x => x <= MAX && carry(x));
+      return shuffle([...top, ...pool.filter(x => !top.includes(x))].slice(0, 3), rnd);
+    }
     // 通る数と通らない数を少なくとも1つずつ。境目の数を優先する
     const edge = x => run(r, x) !== run(r, x + 1) || (x > MIN && run(r, x) !== run(r, x - 1));
     const inRange = pool.filter(x => x <= MAX), late = pool.filter(x => x > MAX);

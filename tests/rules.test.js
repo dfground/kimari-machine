@@ -7,8 +7,8 @@ for (const t of ["num", "pass"]) {
   for (let i = 0; i < 5000; i++) {
     const r = R.make(t);
     assert(R.valid(r), JSON.stringify(r));
-    assert(["add", "sub", "mul", "cycle", "step", "skip"].includes(r.k), r.k);
-    if (r.k === "add" || r.k === "sub") assert(r.n > 7);
+    assert(["add", "sub", "mul", "cycle", "step", "skip", "even", "odd"].includes(r.k), r.k);
+    if (r.k === "add" || r.k === "sub") assert(r.n >= 7 && r.n !== 10);
     const tried = new Map();
     for (let x = 0; x <= 20; x++) if (Math.random() < i / 5000) tried.set(x, R.run(r, x));
     const q = R.questions(r, tried);
@@ -37,6 +37,11 @@ for (const t of ["num", "pass"]) {
     for (const [q] of alive) for (let x = 0; x <= 20; x++) if (!tried.has(x)) assert.strictEqual(R.run(q, x), R.run(r, x));
   }
   console.log(t, "ヒントの最大回数", max);
+}
+// 出題するたす・ひくの予想には、くり上がり・くり下がりが必ず入る
+for (const k of ["add", "sub"]) for (const { n } of R.KINDS[k].quiz) for (let i = 0; i < 200; i++) {
+  const q = R.questions({ t: "num", k, n }, new Map());
+  assert(q.some(x => k === "add" ? x % 10 + n % 10 > 9 : x % 10 < n % 10), JSON.stringify([k, n, q]));
 }
 assert(!R.valid({ t: "num", k: "add", n: 0 }));
 assert(!R.valid({ t: "pass", k: "add", n: 1 }));
