@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>きまりマシン</title>
+<style>
+:root{--cheese:#ffcb3d;--hole:#f4b91f;--blue:#23418f;--blue2:#3560c4;--red:#d93a40;--ink:#1d2340;--paper:#fff;--pass:#1f7fc4;--stop:#6b6480}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color:var(--ink);background:var(--cheese);font:700 18px/1.5 "Noto Sans JP","Noto Sans CJK JP",sans-serif;user-select:none;-webkit-user-select:none;overflow-x:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+h1,h2,p{margin:0}
+#app{min-height:100%;max-width:1240px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.btn{min-height:56px;padding:10px 22px;border-radius:18px;background:var(--paper);box-shadow:0 5px 0 #0003}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0003}
+.btn.main{background:var(--red);color:#fff;font-size:22px}
+.btn.on{background:var(--blue);color:#fff}
+.btn.small{min-height:48px;padding:6px 16px;font-size:16px}
+.bar{display:flex;align-items:center;gap:12px}
+.bar h1{font-size:22px;flex:1;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.card{background:var(--paper);border-radius:24px;padding:18px}
+
+/* 最初の画面 */
+.home{display:grid;gap:20px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;flex:1}
+.home h1{font-size:clamp(34px,6vw,60px);line-height:1.1;margin-bottom:6px}
+.home .pick{display:grid;gap:14px}
+.home .pick .btn{text-align:left;font-size:22px;padding:16px 22px}
+.home .pick small{display:block;font-size:16px;opacity:.85}
+.mine{display:grid;gap:10px}
+.mine .item{display:flex;gap:10px}
+.mine .item .btn:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
+.foot{text-align:right}
+.foot button{background:none;text-decoration:underline;min-height:44px;font-size:15px}
+.warn{background:var(--paper);border:4px solid var(--red);border-radius:18px;padding:12px 16px}
+
+/* 遊ぶ画面 */
+.play{display:grid;gap:16px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;flex:1}
+.stage svg{display:block;width:100%;max-height:52vh}
+.say{background:var(--paper);border-radius:22px;padding:14px 18px;font-size:clamp(18px,2.4vw,24px);min-height:4.2em;display:grid;align-content:center;margin-top:8px}
+.keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.key{padding:4px 0 0;border-radius:14px;background:var(--paper);box-shadow:0 4px 0 #0003;overflow:hidden;font-size:22px;line-height:1.5;display:block;width:100%}
+.key i{display:block;font-style:normal;height:32px;line-height:32px;font-size:18px;background:#0000000f}
+.key.num i{background:var(--blue);color:#fff}
+.key.pass i{background:var(--pass);color:#fff}
+.key.stop i{background:var(--stop);color:#fff}
+.key.none i{background:var(--stop);color:#fff;font-size:13px}
+.key.pass i,.key.stop i{font-size:13px}
+.key.new{outline:4px solid var(--red)}
+.key:disabled{opacity:1}
+.side{display:grid;gap:16px}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pad .btn{padding:0;font-size:24px}
+.pad .wide{grid-column:span 3}
+.pad .del{grid-column:span 2;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two .btn{min-height:84px;font-size:22px}
+.dots{display:flex;gap:8px}
+.dots b{width:20px;height:20px;border-radius:50%;border:4px solid var(--ink)}
+.dots b.ok{background:var(--red)}
+
+/* 作る画面 */
+.parts .row{margin-top:8px}
+.step{display:flex;align-items:center;gap:10px}
+.step b{font-size:34px;min-width:2em;text-align:center}
+.step .btn{width:56px;padding:0;font-size:28px}
+input[type=text]{width:100%;min-height:52px;border:3px solid var(--ink);border-radius:14px;padding:6px 14px;background:#fff;user-select:text;-webkit-user-select:text}
+textarea{width:100%;min-height:110px;border:3px solid var(--ink);border-radius:14px;padding:10px;font-size:16px;font-weight:400;user-select:text;-webkit-user-select:text}
+.adult p{font-weight:400}
+.adult h2{font-size:20px;margin-top:8px}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:560px;background:var(--ink);color:#fff;border-radius:18px;padding:12px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#toast[hidden]{display:none}
+#toast .btn{color:var(--ink)}
+.gear{transform-box:fill-box;transform-origin:center}
+@media(max-width:760px),(orientation:portrait){.home,.play{grid-template-columns:minmax(0,1fr)}.home{align-content:start}.stage svg{max-height:34vh}.say{min-height:3.6em}}
+@media(orientation:portrait) and (min-width:700px){.key{font-size:28px}.key i{height:42px;line-height:42px;font-size:24px}.key.pass i,.key.stop i,.key.none i{font-size:18px}}
+@media(max-width:420px){#app{padding:12px}.keys{gap:5px}.key{font-size:19px}.key.pass i,.key.stop i,.key.none i{font-size:11px}.btn{padding:10px 14px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mouse" viewBox="0 0 120 130">
+    <path d="M88 108c26 6 30-16 18-26" fill="none" stroke="#f7a9b0" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="60" cy="98" rx="32" ry="30" fill="#8a85a3"/><ellipse cx="60" cy="104" rx="19" ry="21" fill="#e9e6f2"/>
+    <circle cx="30" cy="26" r="20" fill="#6f6a86"/><circle cx="90" cy="26" r="20" fill="#6f6a86"/>
+    <circle cx="30" cy="27" r="12" fill="#f7a9b0"/><circle cx="90" cy="27" r="12" fill="#f7a9b0"/>
+    <path d="M60 18c26 0 38 18 38 33S82 78 60 78 22 66 22 51s12-33 38-33z" fill="#8a85a3"/>
+    <circle cx="44" cy="47" r="5.5" fill="#1d2340"/><circle cx="76" cy="47" r="5.5" fill="#1d2340"/><circle cx="46" cy="45" r="1.8" fill="#fff"/><circle cx="78" cy="45" r="1.8" fill="#fff"/>
+    <ellipse cx="60" cy="60" rx="6" ry="4.5" fill="#d93a40"/><path d="M52 67q8 7 16 0" fill="none" stroke="#1d2340" stroke-width="3" stroke-linecap="round"/>
+    <path d="M36 58l-22-4M36 63l-21 4M84 58l22-4M84 63l21 4" stroke="#1d2340" stroke-width="2"/>
+    <ellipse cx="46" cy="126" rx="12" ry="5" fill="#f7a9b0"/><ellipse cx="74" cy="126" rx="12" ry="5" fill="#f7a9b0"/>
+  </symbol>
+</svg>
+<main id="app"></main>
+<div id="toast" role="status" hidden></div>
+<script src="rules.js"></script>
+<script>
+{
+"use strict";
+const R = window.Rules, $ = id => document.getElementById(id), app = $("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+// 保存 ---------------------------------------------------------------
+// 保存キーと形式は無断で変えない。読めなかったときは「機械なし」と扱わず、上書きもしない
+const KEY = "kimari.machines.v1", BROKEN_KEY = "kimari.machines.broken";
+let machines = [], loadFailed = false, rawBroken = "";
+
+function parseMachines(text) {
+  const d = JSON.parse(text);
+  if (!d || d.v !== 1 || !Array.isArray(d.items)) throw new Error("形式が違います");
+  for (const m of d.items) if (!m || typeof m.id !== "string" || typeof m.name !== "string" || !R.valid(m.rule)) throw new Error("読めない機械があります");
+  return d.items;
+}
+const dump = list => JSON.stringify({ v: 1, items: list });
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw !== null) { rawBroken = raw; machines = parseMachines(raw); rawBroken = ""; }
+} catch (e) { loadFailed = true; }
+
+// 書けたときだけ画面側の一覧も変える
+function store(list) {
+  if (loadFailed) return false;
+  try { localStorage.setItem(KEY, dump(list)); } catch (e) { return false; }
+  machines = list;
+  return true;
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// 画面の部品 ---------------------------------------------------------
+let view = "home", toastTimer = 0;
+function toast(msg, label, fn) {
+  clearTimeout(toastTimer);
+  const t = $("toast");
+  t.innerHTML = `<span>${esc(msg)}</span>${label ? `<button class="btn small" id="toastBtn">${esc(label)}</button>` : ""}`;
+  t.hidden = false;
+  if (label) $("toastBtn").onclick = () => { t.hidden = true; fn(); };
+  toastTimer = setTimeout(() => { t.hidden = true; }, label ? 8000 : 3500);
+}
+const gear = (x, y, r, c) => `<g transform="translate(${x} ${y})"><g class="gear">${[0, 45, 90, 135].map(a => `<rect x="${-r * 1.22}" y="${-r * .2}" width="${r * 2.44}" height="${r * .4}" rx="3" transform="rotate(${a})" fill="${c}"/>`).join("")}<circle r="${r}" fill="${c}"/><circle r="${r * .38}" fill="#23418f"/></g></g>`;
+const machineSvg = (t, label = "?") => `<svg viewBox="0 0 640 380" role="img" aria-label="きまりマシン">
+  <circle cx="70" cy="70" r="42" fill="var(--hole)"/><circle cx="590" cy="60" r="28" fill="var(--hole)"/><circle cx="560" cy="180" r="14" fill="var(--hole)"/>
+  <ellipse cx="320" cy="362" rx="300" ry="14" fill="#d99c0c"/>
+  <path d="M430 262h150a16 16 0 0 1 16 16v26H430z" fill="#1a3273"/><path d="M430 262h150a16 16 0 0 1 16 16H430z" fill="#3f6fd8"/>
+  <g id="ballOut" opacity="0"><circle r="36" fill="#fff" stroke="#1d2340" stroke-width="5"/><text id="outText" y="11" text-anchor="middle" font-size="32" font-weight="700" fill="#1d2340"></text></g>
+  <rect x="180" y="346" width="40" height="18" rx="6" fill="#1a3273"/><rect x="400" y="346" width="40" height="18" rx="6" fill="#1a3273"/>
+  <rect x="150" y="130" width="320" height="222" rx="34" fill="#23418f"/><path d="M184 130h252a34 34 0 0 1 34 34v10H150v-10a34 34 0 0 1 34-34z" fill="#3560c4"/>
+  ${gear(212, 296, 27, "#ffcb3d")}${gear(264, 316, 18, "#f58a4b")}
+  <rect x="200" y="186" width="190" height="78" rx="18" fill="#101c45"/><text x="295" y="${label === "?" ? 243 : 235}" text-anchor="middle" font-size="${label === "?" ? 54 : 24}" font-weight="700" fill="#ffcb3d">${esc(label)}</text>
+  <circle id="lamp" cx="426" cy="206" r="14" fill="${t === "pass" ? "#9fb4ea" : "#f58a4b"}"/>
+  <rect x="318" y="290" width="104" height="14" rx="7" fill="#101c45"/><rect x="318" y="314" width="104" height="14" rx="7" fill="#101c45"/>
+  <g id="ballIn" opacity="0"><circle r="34" fill="#d93a40" stroke="#1d2340" stroke-width="5"/><text id="inText" y="11" text-anchor="middle" font-size="32" font-weight="700" fill="#fff"></text></g>
+  <path d="M232 84h146l-30 54h-86z" fill="#f58a4b"/><rect x="222" y="72" width="166" height="18" rx="9" fill="#d93a40"/>
+  <use href="#mouse" x="20" y="226" width="118" height="132"/></svg>`;
+
+const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
+// 玉を入れて、結果を出す。y: 数 / true(通る) / false(通らない) / null(出せない)
+async function animate(x, y) {
+  const a = $("ballIn"), b = $("ballOut");
+  if (!a) return;
+  b.setAttribute("opacity", 0);
+  $("inText").textContent = x;
+  $("outText").textContent = typeof y === "number" ? y : x;
+  a.setAttribute("transform", "translate(305 34)"); a.setAttribute("opacity", 1);
+  if (!calm) {
+    a.animate([{ transform: "translate(305px,-30px)" }, { transform: "translate(305px,34px)", offset: .5 }, { transform: "translate(305px,130px)" }], { duration: 600, easing: "ease-in" });
+    document.querySelectorAll(".gear").forEach((g, i) => g.animate([{ transform: "rotate(0)" }, { transform: `rotate(${i % 2 ? -360 : 360}deg)` }], { duration: 1100 }));
+  }
+  await wait(580);
+  if (!a.isConnected) return;
+  const out = y !== null && y !== false;
+  if (out) a.setAttribute("opacity", 0); // 出せない・通らないときは、玉が入口に戻る
+  await wait(450);
+  if (!a.isConnected) return;
+  if (out) {
+    b.setAttribute("transform", "translate(540 224)"); b.setAttribute("opacity", 1);
+    if (!calm) b.animate([{ transform: "translate(430px,224px)" }, { transform: "translate(540px,224px)" }], { duration: 350, easing: "ease-out" });
+  }
+  await wait(250);
+}
+const resultText = (t, x, y) => t === "pass" ? (y ? `${x}は 通った` : `${x}は 通らなかった`) : (y === null ? `${x}を入れたら 戻ってきた。この数からは 出せないみたい` : `${x}を入れたら ${y}が出た`);
+
+// 数のボタン。試した結果が下に残るので、これがそのまま記録の一覧になる
+function keysHtml(t, log, last, lock) {
+  const xs = [];
+  for (let x = R.MIN; x <= R.MAX; x++) xs.push(x);
+  [...log.keys()].filter(x => x > R.MAX).sort((a, b) => a - b).forEach(x => xs.push(x));
+  return `<div class="keys">${xs.map(x => {
+    const has = log.has(x), y = log.get(x);
+    const c = !has ? "" : y === null ? "none" : t === "num" ? "num" : y ? "pass" : "stop";
+    const s = !has ? "" : y === null ? "出ない" : t === "num" ? y : y ? "通る" : "止まる";
+    return `<button class="key ${c}${x === last ? " new" : ""}" data-x="${x}"${lock ? " disabled" : ""}>${x}<i>${s}</i></button>`;
+  }).join("")}</div>`;
+}
+const bar = title => `<div class="bar"><button class="btn small" id="back">もどる</button><h1>${esc(title)}</h1></div>`;
+
+// 最初の画面 ---------------------------------------------------------
+function home() {
+  view = "home"; G = null; M = null;
+  app.innerHTML = `<div class="home"><div><h1>きまりマシン</h1><p>機械の ひみつのきまりを 見つけよう</p>${machineSvg("num")}</div>
+    <div class="pick">
+      ${loadFailed ? `<div class="warn">作った機械を 読みこめませんでした。消えないように、保存を止めています。おとなの人に「おとなの人へ」を 見てもらってね</div>` : ""}
+      <button class="btn main" id="goNum">数が 変わる機械<small>入れた数が、べつの数になって 出てくる</small></button>
+      <button class="btn on" id="goPass">通る・通らない 機械<small>通れる数と、通れない数がある</small></button>
+      <button class="btn" id="goMake">自分で 機械を作る<small>きまりを決めて、家族に出題しよう</small></button>
+      ${machines.length ? `<h2 style="font-size:20px">作った機械</h2><div class="mine">${machines.map((m, i) => `<div class="item"><button class="btn" data-play="${i}">${esc(m.name)}</button><button class="btn small" data-edit="${i}">なおす</button></div>`).join("")}</div>` : ""}
+    </div></div><div class="foot"><button id="goAdult">おとなの人へ</button></div>`;
+  $("goNum").onclick = () => start("num");
+  $("goPass").onclick = () => start("pass");
+  $("goMake").onclick = () => maker(null);
+  $("goAdult").onclick = adult;
+  app.querySelectorAll("[data-play]").forEach(b => b.onclick = () => { const m = machines[b.dataset.play]; begin(m.rule, m.name, true); });
+  app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => maker(machines[b.dataset.edit]));
+  scrollTo(0, 0);
+}
+
+// 遊ぶ ---------------------------------------------------------------
+// G.mode: try(試す) / guess(予想) / won(見つけた)
+let G = null, lastRule = "";
+function start(t) {
+  let r;
+  do r = R.make(t); while (JSON.stringify(r) === lastRule);
+  lastRule = JSON.stringify(r);
+  begin(r, t === "num" ? "数が 変わる機械" : "通る・通らない 機械", false);
+}
+function begin(rule, title, own) {
+  view = "play";
+  G = { rule, title, own, log: new Map(), mode: "try", last: null, busy: false, msg: rule.t === "num" ? "好きな数を おして、入れてみよう。何が出てくるかな?" : "好きな数を おして、入れてみよう。通れるかな?" };
+  play(); scrollTo(0, 0);
+}
+function play() {
+  const g = G, t = g.rule.t, guess = g.mode === "guess", won = g.mode === "won";
+  let act;
+  if (won) act = `<div class="row">${g.own ? "" : `<button class="btn main" id="next">つぎの 機械</button>`}<button class="btn" id="end">おわる</button></div>`;
+  else if (guess && t === "num") act = `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button class="btn" data-n="${n}">${n}</button>`).join("")}<button class="btn del" id="del">1つ消す</button><button class="btn main wide" id="ok"${g.input ? "" : " disabled"}>これにする</button></div>`;
+  else if (guess) act = `<div class="two"><button class="btn on" id="yes">通る</button><button class="btn" id="no">通らない</button></div>`;
+  else act = `<div class="row"><button class="btn main" id="goGuess"${g.log.size ? "" : " disabled"}>きまりが 分かった!</button><button class="btn" id="hint">ヒント</button></div>`;
+  const say = guess
+    ? `<div class="dots" aria-label="3問中${g.qi}問 当たり">${[0, 1, 2].map(i => `<b class="${i < g.qi ? "ok" : ""}"></b>`).join("")}</div><div>${t === "num" ? `${g.qs[g.qi]}を入れたら、何が出る? <span style="font-size:1.5em">${g.input || "□"}</span>` : `${g.qs[g.qi]}は 通る? 通らない?`}</div>`
+    : `<div>${esc(g.msg)}</div>`;
+  app.innerHTML = `${bar(g.title)}<div class="play"><div class="stage">${machineSvg(t, won ? "見つけた!" : "?")}<div class="say" aria-live="polite">${say}</div></div>
+    <div class="side">${guess ? act + keysHtml(t, g.log, null, true) : keysHtml(t, g.log, g.last, won) + act}</div></div>`;
+  $("back").onclick = back;
+  if (won) { if ($("next")) $("next").onclick = () => start(t); $("end").onclick = home; return; }
+  if (guess) {
+    $("inText").textContent = g.qs[g.qi]; $("ballIn").setAttribute("transform", "translate(305 34)"); $("ballIn").setAttribute("opacity", 1);
+    if (t === "num") {
+      app.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { if (g.busy) return; if (g.input.length < 3) g.input = String(Number(g.input + b.dataset.n)); play(); });
+      $("del").onclick = () => { if (g.busy) return; g.input = g.input.slice(0, -1); play(); };
+      $("ok").onclick = () => answer(Number(g.input));
+    } else { $("yes").onclick = () => answer(true); $("no").onclick = () => answer(false); }
+    return;
+  }
+  app.querySelectorAll(".key").forEach(b => b.onclick = () => tryOne(Number(b.dataset.x)));
+  $("goGuess").onclick = () => { if (g.busy) return; g.mode = "guess"; g.qs = R.questions(g.rule, g.log); g.qi = 0; g.input = ""; play(); scrollTo(0, 0); };
+  $("hint").onclick = () => {
+    if (g.busy) return;
+    const x = R.hint(t, g.log);
+    g.msg = x === null ? "手がかりは もう足りているよ。出てきたものを、小さい数から じゅんに見くらべてみよう" : `${x}を 入れてみたら? 何が起きるか、先に予想してみてね`;
+    play();
+  };
+}
+async function tryOne(x) {
+  const g = G;
+  if (g.busy) return;
+  g.busy = true;
+  const y = R.run(g.rule, x);
+  await animate(x, y);
+  if (G !== g) return;
+  g.log.set(x, y); g.last = x; g.msg = resultText(g.rule.t, x, y); g.busy = false;
+  redraw(x, y);
+}
+async function answer(v) {
+  const g = G;
+  if (g.busy) return;
+  g.busy = true;
+  const x = g.qs[g.qi], y = R.run(g.rule, x), t = g.rule.t;
+  await animate(x, y);
+  if (G !== g) return;
+  g.log.set(x, y); g.busy = false; g.input = "";
+  if (v === y) {
+    g.qi++;
+    if (g.qi < 3) { toast(`当たり! ${resultText(t, x, y)}`); return play(); }
+    $("toast").hidden = true; g.mode = "won"; g.last = x; g.msg = `3つとも 当たり! きまりは「${R.say(g.rule)}」でした`;
+  } else {
+    g.mode = "try"; g.last = x; g.msg = `予想と ちがったね。${resultText(t, x, y)}。手がかりが 1つふえたよ`;
+  }
+  redraw(x, y);
+}
+// 描き直しても、最後に出てきた玉は見えたままにする
+function redraw(x, y) {
+  play();
+  const out = y !== null && y !== false, b = $(out ? "ballOut" : "ballIn");
+  $(out ? "outText" : "inText").textContent = typeof y === "number" ? y : x;
+  b.setAttribute("transform", out ? "translate(540 224)" : "translate(305 34)"); b.setAttribute("opacity", 1);
+}
+
+// 作る ---------------------------------------------------------------
+let M = null;
+function maker(m) {
+  view = "make";
+  M = m ? { id: m.id, name: m.name, rule: { ...m.rule }, log: new Map(), last: null } : { id: null, name: `機械${machines.length + 1}`, rule: { t: "num", k: "add", n: 2 }, log: new Map(), last: null };
+  M.msg = "数をおして、動かしてみよう"; M.busy = false;
+  make(); scrollTo(0, 0);
+}
+function setRule(r) {
+  const K = R.KINDS[r.k], fit = (v, [a, b]) => Math.min(b, Math.max(a, v));
+  const o = { t: K.t, k: r.k };
+  if (K.n) o.n = fit(r.n ?? 2, K.n);
+  if (K.m) o.m = fit(Math.max(r.m ?? o.n + 5, o.n + 1), K.m);
+  M.rule = o; M.log = new Map(); M.last = null; M.msg = "数をおして、動かしてみよう";
+  make();
+}
+function make() {
+  const r = M.rule, K = R.KINDS[r.k];
+  const stepper = (id, v, [a, b], label) => `<div class="step"><span>${label}</span><button class="btn" id="${id}Down" aria-label="1へらす"${v <= a ? " disabled" : ""}>-</button><b>${v}</b><button class="btn" id="${id}Up" aria-label="1ふやす"${v >= b ? " disabled" : ""}>+</button></div>`;
+  app.innerHTML = `${bar(M.id ? "機械を なおす" : "機械を 作る")}<div class="play"><div class="side">
+    <div class="card parts"><div class="row">${[["num", "数が変わる"], ["pass", "通る・通らない"]].map(([t, s]) => `<button class="btn small ${r.t === t ? "on" : ""}" style="border:2px solid var(--blue)" data-t="${t}">${s}</button>`).join("")}</div>
+      <div class="row">${Object.entries(R.KINDS).filter(([, k]) => k.t === r.t).map(([k, d]) => `<button class="btn small ${r.k === k ? "on" : ""}" style="border:2px solid #0003" data-k="${k}">${d.part}</button>`).join("")}</div>
+      <div class="row">${K.n ? stepper("n", r.n, K.m ? [K.n[0], r.m - 1] : K.n, K.m ? "から" : "数") : ""}${K.m ? stepper("m", r.m, [r.n + 1, K.m[1]], "まで") : ""}</div></div>
+    <div class="say" style="margin:0"><div>きまり: ${esc(R.say(r))}</div></div>
+    <div class="card"><label for="name">機械の名前</label><input type="text" id="name" maxlength="12" autocomplete="off" value="${esc(M.name)}">
+      <div class="row" style="margin-top:12px"><button class="btn main" id="save"${loadFailed ? " disabled" : ""}>しまっておく</button>${M.id ? `<button class="btn" id="kill">すてる</button>` : ""}</div></div>
+  </div><div class="stage"><div>${machineSvg(r.t)}</div><div class="say" style="margin-bottom:12px" aria-live="polite"><div>${esc(M.msg)}</div></div>${keysHtml(r.t, M.log, M.last, false)}</div></div>`;
+  $("back").onclick = back;
+  $("name").oninput = e => { M.name = e.target.value; };
+  app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (b.dataset.t !== M.rule.t) setRule({ k: b.dataset.t === "num" ? "add" : "even" }); });
+  app.querySelectorAll("[data-k]").forEach(b => b.onclick = () => setRule({ ...M.rule, k: b.dataset.k }));
+  for (const p of ["n", "m"]) if ($(p + "Up")) {
+    $(p + "Down").onclick = () => setRule({ ...M.rule, [p]: M.rule[p] - 1 });
+    $(p + "Up").onclick = () => setRule({ ...M.rule, [p]: M.rule[p] + 1 });
+  }
+  app.querySelectorAll(".key").forEach(b => b.onclick = async () => {
+    const m = M, rule = M.rule, x = Number(b.dataset.x), y = R.run(rule, x);
+    if (m.busy) return;
+    m.busy = true; await animate(x, y); m.busy = false;
+    if (M !== m || m.rule !== rule) return;
+    m.log.set(x, y); m.last = x; m.msg = resultText(rule.t, x, y); make();
+  });
+  $("save").onclick = () => {
+    const it = { id: M.id || newId(), name: M.name.trim() || "名前のない機械", rule: M.rule };
+    if (!store(M.id ? machines.map(m => m.id === it.id ? it : m) : [...machines, it])) return toast("しまえませんでした");
+    home(); toast(`「${it.name}」を しまいました`);
+  };
+  if ($("kill")) $("kill").onclick = () => {
+    const i = machines.findIndex(m => m.id === M.id), old = machines[i];
+    if (!store(machines.filter(m => m !== old))) return toast("すてられませんでした");
+    home();
+    toast(`「${old.name}」を すてました`, "元にもどす", () => {
+      if (store([...machines.slice(0, i), old, ...machines.slice(i)])) { if (view === "home") home(); } else toast("もどせませんでした");
+    });
+  };
+}
+
+// おとなの人へ -------------------------------------------------------
+function version() { try { return window.Android.getVersion() || "不明"; } catch (e) { return "開発用"; } }
+function adult() {
+  view = "adult";
+  app.innerHTML = `${bar("おとなの人へ")}<div class="card adult" style="display:grid;gap:12px">
+    ${loadFailed ? `<div class="warn">保存した機械を読めませんでした。元のデータは残してあり、上書きしていません。まず下の「書き出す」でコピーしてください。以前に書き出した文字があれば、取り込むと元に戻せます。</div>` : ""}
+    <h2>作った機械の書き出しと取り込み</h2>
+    <p>アプリを消すと、作った機械も消えます。書き出した文字をメモなどに貼って保存してください。</p>
+    <div class="row"><button class="btn small on" id="copy">書き出す(コピー)</button></div>
+    <textarea id="io" aria-label="書き出した文字" placeholder="書き出した文字をここに貼り付ける"></textarea>
+    <div class="row"><button class="btn small on" id="take">取り込む</button><span id="ioMsg" role="status"></span></div>
+    <p>版 ${esc(version())}</p></div>`;
+  $("back").onclick = back;
+  $("copy").onclick = async () => {
+    const text = loadFailed ? rawBroken : dump(machines);
+    $("io").value = text;
+    let ok = false;
+    try { window.Android.copyText(text); ok = true; } catch (e) { try { await navigator.clipboard.writeText(text); ok = true; } catch (e2) {} }
+    $("ioMsg").textContent = ok ? "コピーしました" : "コピーできませんでした。上の文字を選んでコピーしてください";
+  };
+  $("take").onclick = () => {
+    let list;
+    try { list = parseMachines($("io").value.trim()); } catch (e) { $("ioMsg").textContent = "読み取れませんでした。今ある機械は変えていません"; return; }
+    if (loadFailed) {
+      // 読めなかった元データは別のキーに残してから、取り込んだもので始め直す
+      try { if (rawBroken) localStorage.setItem(BROKEN_KEY, rawBroken); } catch (e) { $("ioMsg").textContent = "保存できませんでした"; return; }
+      loadFailed = false;
+      if (!store(list)) { loadFailed = true; $("ioMsg").textContent = "保存できませんでした"; return; }
+      adult(); $("ioMsg").textContent = `${list.length}台を取り込みました`; return;
+    }
+    // 今ある機械は消さない。同じものは飛ばし、中身が違うものは別の機械として足す
+    const same = (a, b) => a.name === b.name && JSON.stringify(a.rule) === JSON.stringify(b.rule);
+    const next = [...machines]; let n = 0;
+    for (const m of list) {
+      const id = next.some(o => o.id === m.id);
+      if (next.some(o => same(o, m))) continue;
+      next.push({ id: id ? newId() : m.id, name: m.name, rule: m.rule }); n++;
+    }
+    $("ioMsg").textContent = store(next) ? `${n}台を取り込みました` : "保存できませんでした";
+  };
+  scrollTo(0, 0);
+}
+
+// 戻る ---------------------------------------------------------------
+function back() {
+  if (view === "home") return false;
+  if (view === "play" && G.mode === "guess" && !G.busy) { G.mode = "try"; G.msg = "もう少し 試してみよう"; play(); return true; }
+  home(); return true;
+}
+window.appBack = back;
+home();
+}
+</script>
+</body>
+</html>
