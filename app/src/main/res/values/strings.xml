@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">きまりマシン</string>
+    <!-- ホーム画面用の短い名前。全角4文字を超えると途中で切れる -->
+    <string name="app_name">きまり機</string>
 </resources>

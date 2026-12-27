@@ -9,6 +9,10 @@
 
 https://github.com/dfground/kimari-machine/releases/latest/download/kimari-machine.apk
 
+<img src="docs/apk-qr.png" alt="最新版APKのQRコード" width="240">
+
+ホーム画面では「きまり機」と表示されます。
+
 ## 作った機械の書き出しと取り込み
 
 最初の画面の「おとなの人へ」で、作った機械を文字として書き出し、取り込めます。
